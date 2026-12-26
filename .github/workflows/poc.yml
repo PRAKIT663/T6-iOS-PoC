@@ -1,0 +1,63 @@
+# Feasibility tests: no game file, no game code. What compiles, what runs, what does not: read the job logs.
+name: PoC
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/poc.yml', 'app/**', 'engine/**', 'patches/**', 'tools/**']
+permissions: {contents: read}
+concurrency: {group: poc, cancel-in-progress: true}
+env:
+  T6: ec784fc1571f69b78cf90ea7e7e6e2ad61136914
+  NX: 8df5af578f7f0f7f0ec81423ebca235fe6fe855d
+jobs:
+  shaders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: poc}
+      - uses: actions/checkout@v4
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false, sparse-checkout: app/src/renut_engine/gpu/shaders}
+      - run: |
+          git clone -q --depth 1 https://github.com/renderbag/dxc-bin dxc
+          git clone -q --depth 1 -b vulkan-sdk-1.4.335.0 https://github.com/KhronosGroup/SPIRV-Cross spvc
+          bash poc/tools/shaders.sh t6 dxc spvc out
+      - uses: actions/upload-artifact@v4
+        with: {name: msl, path: out/msl, retention-days: 3}
+  app:
+    needs: shaders
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: poc}
+      - uses: actions/checkout@v4
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: PRAKIT663/NX2Apple, ref: '${{ env.NX }}', path: nx, persist-credentials: false, sparse-checkout: frontend-ios/Sources/ShellUI}
+      - uses: actions/download-artifact@v4
+        with: {name: msl, path: msl}
+      - run: |
+          xcodebuild -version; sysctl -n hw.ncpu
+          git -C t6 apply --directory=sdk ../poc/patches/sdk-ios.patch
+      - name: Simulator build
+        run: time bash poc/tools/app.sh iphonesimulator t6 nx msl sim
+      - name: Run it in the simulator
+        run: bash poc/tools/run-sim.sh sim/T6PoC.app
+      - name: iPhone build
+        run: |
+          rm -rf dev; mkdir dev; cp -R sim/ppc dev/ppc
+          time bash poc/tools/app.sh iphoneos t6 nx msl dev
+          mkdir Payload; cp -R dev/T6PoC.app Payload/; zip -qry T6PoC-unsigned.ipa Payload; ls -la T6PoC-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with: {name: T6PoC-unsigned-ipa, path: T6PoC-unsigned.ipa, retention-days: 14, compression-level: 0}
+  sdk:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: poc}
+      - uses: actions/checkout@v4
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false}
+      - run: bash poc/tools/sdk.sh t6 poc/patches/sdk-ios.patch
