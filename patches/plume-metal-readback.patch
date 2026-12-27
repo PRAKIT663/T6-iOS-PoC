@@ -23,3 +23,15 @@
          } else {
              assert(dstTexture != nullptr);
              assert(srcTexture != nullptr);
+@@ -3713,7 +3729,10 @@
+         interfaceCommandList->mtl->enqueue();
+ 
+         if (signalFence != nullptr) {
+-            interfaceCommandList->mtl->addCompletedHandler([signalFence](MTL::CommandBuffer* cmdBuffer) {
++            interfaceCommandList->mtl->addCompletedHandler([signalFence](MTL::CommandBuffer* cmdBuffer) {
++                if (cmdBuffer->error() != nullptr) { // T6 iOS PoC
++                    fprintf(stderr, "Metal command buffer: %s\n", cmdBuffer->error()->localizedDescription()->utf8String());
++                }
+                 dispatch_semaphore_signal(static_cast<MetalCommandFence *>(signalFence)->semaphore);
+             });
+         }

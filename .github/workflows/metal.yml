@@ -1,0 +1,40 @@
+# The Metal self test alone: quick.
+name: Metal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/metal.yml', 'engine/render.cpp', 'patches/plume*', 'tools/metal*']
+permissions: {contents: read}
+concurrency: {group: metal, cancel-in-progress: true}
+env:
+  T6: ec784fc1571f69b78cf90ea7e7e6e2ad61136914
+jobs:
+  shaders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: poc}
+      - uses: actions/checkout@v4
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false, sparse-checkout: "app/src/renut_engine/gpu/shaders\napp/thirdparty/reblue-XenosRecomp/XenosRecomp\napp/thirdparty/smaa"}
+      - run: |
+          git clone -q --depth 1 https://github.com/renderbag/dxc-bin dxc
+          git clone -q --depth 1 -b vulkan-sdk-1.4.335.0 https://github.com/KhronosGroup/SPIRV-Cross spvc
+          bash poc/tools/shaders.sh t6 dxc spvc out
+      - uses: actions/upload-artifact@v4
+        with: {name: msl, path: out/msl, retention-days: 3}
+  metal:
+    needs: shaders
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: poc}
+      - uses: actions/checkout@v4
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false, sparse-checkout: app/thirdparty/plume}
+      - uses: actions/download-artifact@v4
+        with: {name: msl, path: msl}
+      - run: |
+          git -C t6 apply ../poc/patches/plume-metal-readback.patch
+          bash poc/tools/metal.sh t6 msl
