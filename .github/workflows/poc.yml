@@ -41,6 +41,7 @@ jobs:
       - run: |
           xcodebuild -version; sysctl -n hw.ncpu
           git -C t6 apply --directory=sdk ../poc/patches/sdk-ios.patch
+          git -C t6 apply ../poc/patches/plume-metal-readback.patch
       - name: Simulator build
         id: sim
         run: time bash poc/tools/app.sh iphonesimulator t6 nx msl sim

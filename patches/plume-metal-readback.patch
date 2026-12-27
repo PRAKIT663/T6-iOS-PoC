@@ -1,0 +1,25 @@
+--- a/app/thirdparty/plume/plume_metal.cpp
++++ b/app/thirdparty/plume/plume_metal.cpp
+@@ -3022,6 +3022,22 @@
+                 dstOrigin
+             );
+             activeBlitEncoder->popDebugGroup();
++        } else if (dstLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT && srcLocation.type == RenderTextureCopyType::SUBRESOURCE) {
++            // T6 iOS PoC: a texture read back into a buffer, which this back end did not have (it took the buffer for a texture).
++            assert(dstBuffer != nullptr);
++            assert(srcTexture != nullptr);
++
++            const uint32_t blockWidth = RenderFormatBlockWidth(srcTexture->desc.format);
++            const uint32_t bytesPerRow = ((dstLocation.placedFootprint.rowWidth + blockWidth - 1) / blockWidth) * RenderFormatSize(srcTexture->desc.format);
++            const uint32_t rows = (dstLocation.placedFootprint.height + blockWidth - 1) / blockWidth;
++            MTL::Origin origin = { 0, 0, 0 };
++            MTL::Size size = { dstLocation.placedFootprint.width, dstLocation.placedFootprint.height, dstLocation.placedFootprint.depth };
++            if (srcBox != nullptr) {
++                origin = { NS::UInteger(srcBox->left), NS::UInteger(srcBox->top), NS::UInteger(srcBox->front) };
++                size = { NS::UInteger(srcBox->right - srcBox->left), NS::UInteger(srcBox->bottom - srcBox->top), NS::UInteger(srcBox->back - srcBox->front) };
++            }
++            activeBlitEncoder->copyFromTexture(srcTexture->mtl, srcLocation.subresource.arrayIndex, srcLocation.subresource.mipLevel, origin, size,
++                dstBuffer->mtl, dstLocation.placedFootprint.offset, bytesPerRow, bytesPerRow * rows);
+         } else {
+             assert(dstTexture != nullptr);
+             assert(srcTexture != nullptr);
