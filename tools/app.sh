@@ -26,10 +26,11 @@ U="$nx/frontend-ios/Sources/ShellUI"
 xcrun --sdk $sdk swiftc -target $target -sdk "$root" -O -wmo -parse-as-library -module-name T6PoC -import-objc-header "$here/engine/engine.h" \
   "$here"/app/*.swift "$U/TouchLayout.swift" "$U/TouchPadGeometry.swift" "$obj"/*.o -lc++ \
   -framework UIKit -framework Metal -framework QuartzCore -framework Foundation -o "$app/T6PoC"
+min=-mios-version-min=16.4; [ "$sdk" = iphonesimulator ] && min=-mios-simulator-version-min=16.4
 ok=0 bad=0
 for f in "$msl"/*.metal; do
   n="$(basename "$f" .metal)"
-  if xcrun -sdk $sdk metal -std=metal3.0 -mios-version-min=16.4 -w -c "$f" -o "$obj/$n.air" 2> "$obj/$n.txt" && xcrun -sdk $sdk metallib "$obj/$n.air" -o "$obj/$n.metallib" 2>> "$obj/$n.txt"; then
+  if xcrun -sdk $sdk metal -std=metal3.0 $min -w -c "$f" -o "$obj/$n.air" 2> "$obj/$n.txt" && xcrun -sdk $sdk metallib "$obj/$n.air" -o "$obj/$n.metallib" 2>> "$obj/$n.txt"; then
     ok=$((ok+1)); else bad=$((bad+1)); echo "Metal refuses $n: $(grep -m1 error "$obj/$n.txt" | cut -c1-200)"; fi
 done
 echo "HOST SHADERS for $sdk: $ok compiled by Apple's compiler, $bad refused"
