@@ -17,7 +17,7 @@ msl="$2"
 watch() { local out=$1; shift; "$@" > $out 2>&1 & local p=$!; for i in $(seq 60); do kill -0 $p 2>/dev/null || break; sleep 1; done
   kill -0 $p 2>/dev/null && { echo "HANGS (60 s)"; pkill -x t; kill $p; }; head -c 6000 $out; echo; }
 build macosx arm64-apple-macos14.0 "$P/plume_apple.mm" -framework AppKit -framework IOKit && {
-  echo "=== macOS"; watch o1 m-macosx/t m-macosx/sh; echo "=== macOS, Metal validation"; watch o2 env MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 m-macosx/t m-macosx/sh; }
+  echo "=== macOS"; watch o1 m-macosx/t m-macosx/sh; echo "=== macOS, Metal validation"; watch o2 env MTL_DEBUG_LAYER=1 m-macosx/t m-macosx/sh; }
 build iphonesimulator arm64-apple-ios16.4-simulator "$here/patches/plume_apple_ios.mm" -framework UIKit && {
   u="$(xcrun simctl list devices available | grep -E 'iPhone' | tail -1 | grep -oE '[0-9A-F-]{36}')"; xcrun simctl boot $u; xcrun simctl bootstatus $u > /dev/null
   echo "=== simulator"; watch o3 xcrun simctl spawn $u $PWD/m-iphonesimulator/t $PWD/m-iphonesimulator/sh

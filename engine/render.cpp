@@ -37,6 +37,7 @@ constexpr uint32_t kMaxVertices = 6 * 512;
 std::string Error;
 
 struct Core {
+  std::vector<std::vector<char>> libraries;  // plume's MetalShader does not copy the bytes: they must outlive the shaders
   std::unique_ptr<RenderInterface> api;
   std::unique_ptr<RenderDevice> device;
   std::unique_ptr<RenderCommandQueue> queue;
@@ -58,7 +59,9 @@ struct Core {
       Error = std::string(name) + ".metallib is missing";
       return nullptr;
     }
-    return device->createShader(b.data(), b.size(), "main0", RenderShaderFormat::METAL);
+    libraries.push_back(std::move(b));
+    const auto& kept = libraries.back();
+    return device->createShader(kept.data(), kept.size(), "main0", RenderShaderFormat::METAL);
   }
 
   void Submit() {
