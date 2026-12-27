@@ -5,8 +5,9 @@ app="$1" id=com.prakit663.t6poc
 udid="$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 d=json.load(sys.stdin)["devices"]
-c=[(k,x) for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
-c.sort(key=lambda t:[int(n) for n in t[0].split("iOS-")[1].split("-")]); print(c[-1][1]["udid"]); print(c[-1][0],c[-1][1]["name"],file=sys.stderr)')"
+import re
+c=[([int(n) for n in m[1].split("-")],k,x) for k,v in d.items() for m in [re.search(r"iOS-(\d+(?:-\d+)*)$",k)] if m for x in v if x["name"].startswith("iPhone")]
+c.sort(key=lambda t:t[0]); print(c[-1][2]["udid"]); print(c[-1][1],c[-1][2]["name"],file=sys.stderr)')"
 xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" > /dev/null
 xcrun simctl install "$udid" "$app" || exit 1
 docs="$(xcrun simctl get_app_container "$udid" $id data)/Documents"

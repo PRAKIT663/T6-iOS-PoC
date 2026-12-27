@@ -17,6 +17,19 @@ index c74088c8..532e404f 100644
  else()
      message(FATAL_ERROR "Unsupported platform. ReXGlue supports Windows, Linux, and macOS only.")
  endif()
+diff --git a/cmake/rexglue_install.cmake b/cmake/rexglue_install.cmake
+index 1605b4d7..40020e14 100644
+--- a/cmake/rexglue_install.cmake
++++ b/cmake/rexglue_install.cmake
+@@ -137,7 +137,7 @@ if(REXGLUE_USE_D3D12)
+     )
+ endif()
+ 
+-if(APPLE AND REXGLUE_USE_VULKAN)
++if(NOT REX_PLATFORM_IOS AND APPLE AND REXGLUE_USE_VULKAN)
+     install(FILES "$<TARGET_FILE:Vulkan::Loader>"
+         DESTINATION ${CMAKE_INSTALL_LIBDIR}
+         CONFIGURATIONS Release
 diff --git a/include/rex/platform.h b/include/rex/platform.h
 index 0f0aa6db..e0fc4158 100644
 --- a/include/rex/platform.h

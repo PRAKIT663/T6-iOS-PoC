@@ -42,15 +42,18 @@ jobs:
           xcodebuild -version; sysctl -n hw.ncpu
           git -C t6 apply --directory=sdk ../poc/patches/sdk-ios.patch
       - name: Simulator build
+        id: sim
         run: time bash poc/tools/app.sh iphonesimulator t6 nx msl sim
       - name: Run it in the simulator
         run: bash poc/tools/run-sim.sh sim/T6PoC.app
       - name: iPhone build
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         run: |
           rm -rf dev; mkdir dev; cp -R sim/ppc dev/ppc
           time bash poc/tools/app.sh iphoneos t6 nx msl dev
           mkdir Payload; cp -R dev/T6PoC.app Payload/; zip -qry T6PoC-unsigned.ipa Payload; ls -la T6PoC-unsigned.ipa
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.sim.outcome == 'success' }}
         with: {name: T6PoC-unsigned-ipa, path: T6PoC-unsigned.ipa, retention-days: 14, compression-level: 0}
   sdk:
     runs-on: xcode-27
