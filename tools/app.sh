@@ -18,7 +18,9 @@ rex="$base -std=c++23 -ffp-contract=off -fno-strict-aliasing -fno-char8_t -DREX_
   echo "$base -std=c++20 -I$P -I$P/contrib/metal-cpp -c $P/plume_metal.cpp -o $obj/plume_metal.o"
   echo "$base -std=c++20 -fobjc-arc -I$P -c $here/patches/plume_apple_ios.mm -o $obj/plume_apple.o"
 } > "$out/jobs.txt"
-xargs -P "$(sysctl -n hw.ncpu)" -I{} sh -c 'xcrun clang++ {} || { echo "FAILED: {}" | tail -c 200; exit 1; }' < "$out/jobs.txt"
+# macOS xargs refuses long replacements: hand over line numbers.
+printf 'l="$(sed -n "$1p" "$0")"; xcrun clang++ $l || { echo "FAILED: ${l##* }"; exit 1; }\n' > "$out/one.sh"
+seq "$(wc -l < "$out/jobs.txt")" | xargs -P "$(sysctl -n hw.ncpu)" -n1 bash -c "$(cat "$out/one.sh")" "$out/jobs.txt"
 echo "C++ for $target: $(wc -l < "$out/jobs.txt" | tr -d ' ') files compiled"
 U="$nx/frontend-ios/Sources/ShellUI"
 xcrun --sdk $sdk swiftc -target $target -sdk "$root" -O -wmo -parse-as-library -module-name T6PoC -import-objc-header "$here/engine/engine.h" \
