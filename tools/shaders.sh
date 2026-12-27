@@ -10,13 +10,14 @@ g++ -O1 -std=c++17 -I"$cross" "$here/spirv_to_msl.cpp" "$out"/obj/spirv_{cross,p
 chmod +x "$dxc/bin/x64/dxc-linux"
 run() { LD_LIBRARY_PATH="$dxc/lib/x64" "$dxc/bin/x64/dxc-linux" "$@"; }
 ok=0 bad=0
-for f in "$src"/*.hlsl; do
+inc="$1/app/thirdparty/reblue-XenosRecomp/XenosRecomp"
+for f in "$src"/*.hlsl "$here"/own/*.hlsl; do
   s="$(basename "$f" .hlsl)"; y=; [[ $s == *_vs ]] && y=-fvk-invert-y
-  a="-E main -HV 2021 -all-resources-bound -Wno-ignored-attributes -spirv -fvk-use-dx-layout $y"
+  a="-E main -HV 2021 -all-resources-bound -Wno-ignored-attributes -spirv -fspv-target-env=vulkan1.2 -fvk-use-dx-layout -I$inc $y"
   run -T "${s##*_}_6_0" $a -Fo "$out/spv/$s.spv" "$f" > "$out/$s.txt" 2>&1 ||
     run -T "${s##*_}_6_2" -enable-16bit-types $a -Fo "$out/spv/$s.spv" "$f" > "$out/$s.txt" 2>&1 ||
     { bad=$((bad+1)); echo "DXC refuses $s: $(grep -m1 error "$out/$s.txt" | cut -c1-160)"; continue; }
   if "$out/to_msl" "$out/spv/$s.spv" "$out/msl/$s.metal" > "$out/$s.txt" 2>&1; then ok=$((ok+1))
   else bad=$((bad+1)); rm -f "$out/msl/$s.metal"; echo "SPIRV-Cross refuses $s: $(head -1 "$out/$s.txt" | cut -c1-160)"; fi
 done
-echo "HOST SHADERS to MSL: $ok made, $bad refused"
+echo "SHADERS to MSL: $ok made, $bad refused"

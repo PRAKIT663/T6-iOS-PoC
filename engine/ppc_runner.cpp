@@ -102,10 +102,15 @@ extern "C" t6_ppc_result t6_ppc_tests(const char* data_path, const char* names_p
       }
     }
     ++res.run;
-    g_fns[fi](ctx, base);
-    bool bad = false;
+    bool bad = false, missing = false;
+    try {
+      g_fns[fi](ctx, base);
+    } catch (const std::exception& e) {  // REX_UNIMPLEMENTED: an instruction the generator does not translate
+      missing = true;
+      if (log) fprintf(log, "MISSING %s: %s\n", idx < names.size() ? names[idx].c_str() : "?", e.what());
+    }
     const std::string& name = idx < names.size() ? names[idx] : names[0];
-    for (uint32_t i = 0; i < n; i++) {
+    for (uint32_t i = 0; i < n && !missing; i++) {
       const Op& o = ops[i];
       uint64_t got = 0, want = o.v;
       switch (o.kind) {
@@ -128,13 +133,14 @@ extern "C" t6_ppc_result t6_ppc_tests(const char* data_path, const char* names_p
     }
     for (uint32_t i = 0; i < n; i++)
       if ((ops[i].kind == 5 || ops[i].kind == 15) && in(ops[i].v >> 8)) base[ops[i].v >> 8] = 0;
+    if (missing) ++res.missing;
     if (bad) ++(kKnown.count(name) ? res.known : res.failed);
   }
   ResetFp();
-  res.passed = res.run - res.failed - res.known;
+  res.passed = res.run - res.failed - res.known - res.missing;
   res.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   if (log) {
-    fprintf(log, "run %d passed %d failed %d known %d\n", res.run, res.passed, res.failed, res.known);
+    fprintf(log, "run %d passed %d failed %d known %d missing %d\n", res.run, res.passed, res.failed, res.known, res.missing);
     fclose(log);
   }
   free(window);

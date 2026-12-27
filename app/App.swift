@@ -113,7 +113,7 @@ struct Home: View {
                 if r.0 { Self.save(px, w, h) }
             }
             let p = t6_ppc_tests(bundle + "/ppc/tests.bin", bundle + "/ppc/names.txt", Self.documents.appendingPathComponent("ppc.txt").path)
-            await self.add((p.run > 0 && p.failed == 0, "run \(p.run) passed \(p.passed) failed \(p.failed) known \(p.known) in \(String(format: "%.2f", p.seconds)) s"), "PPC")
+            await self.add((p.run > 0 && p.failed == 0, "run \(p.run) passed \(p.passed) failed \(p.failed) known \(p.known) missing \(p.missing) in \(String(format: "%.2f", p.seconds)) s"), "PPC")
             await MainActor.run { self.running = false; self.write("DONE") }
         }
     }

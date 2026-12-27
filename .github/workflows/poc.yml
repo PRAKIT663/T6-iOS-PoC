@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {path: poc}
       - uses: actions/checkout@v4
-        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false, sparse-checkout: app/src/renut_engine/gpu/shaders}
+        with: {repository: xsaja/tekken6-nx, ref: '${{ env.T6 }}', path: t6, persist-credentials: false, sparse-checkout: "app/src/renut_engine/gpu/shaders\napp/thirdparty/reblue-XenosRecomp/XenosRecomp"}
       - run: |
           git clone -q --depth 1 https://github.com/renderbag/dxc-bin dxc
           git clone -q --depth 1 -b vulkan-sdk-1.4.335.0 https://github.com/KhronosGroup/SPIRV-Cross spvc

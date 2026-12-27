@@ -5,7 +5,7 @@
 extern "C" {
 #endif
 
-typedef struct { int run, passed, failed, known; double seconds; } t6_ppc_result;
+typedef struct { int run, passed, failed, known, missing; double seconds; } t6_ppc_result;
 t6_ppc_result t6_ppc_tests(const char* data_path, const char* names_path, const char* report_path);
 
 // ReXGlue's guest memory layer (sdk/src/core/memory_posix.cpp with the iOS patch): one 4.5 GB object, mapped at the

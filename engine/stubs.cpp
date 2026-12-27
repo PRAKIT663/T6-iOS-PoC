@@ -17,3 +17,9 @@ spdlog::logger* GetLoggerRaw(LogCategoryId) { return nullptr; }
 }  // namespace rex
 
 extern "C" void rex_spin_hint(void) {}
+
+#include <rex/sys_counters.h>
+namespace rex::syscount {  // the SDK's counters of system calls (measurement only)
+void Census(unsigned, uint64_t) {}
+void CensusSite(unsigned) {}
+}  // namespace rex::syscount
